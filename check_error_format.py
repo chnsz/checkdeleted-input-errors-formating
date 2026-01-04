@@ -11,12 +11,39 @@ from pathlib import Path
 from rules.cq_rules.rule_001 import Rule001
 
 
+def print_usage():
+    """Print usage information"""
+    print("Error Format Tracing Tool")
+    print("=" * 60)
+    print("\nUsage:")
+    print("  error-format-check <directory_or_file>")
+    print("  error-format-check [OPTIONS]")
+    print("\nOptions:")
+    print("  -h, --help     Show this help message and exit")
+    print("\nArguments:")
+    print("  <directory_or_file>    Target directory or Go file to check")
+    print("\nExamples:")
+    print("  error-format-check /path/to/terraform-provider-huaweicloud")
+    print("  error-format-check ./huaweicloud/services/fgs")
+    print("  error-format-check /path/to/file.go")
+    print("\nDescription:")
+    print("  This tool checks whether the `error` argument passed to `CheckDeletedDiag`")
+    print("  method in Terraform Provider code has been formatted. Formatting errors")
+    print("  corrupts the original error type, preventing effective error recognition.")
+    print("\nFor more information, visit:")
+    print("  https://github.com/Lance52259/errors-format-tracing")
+
+
 def main():
     """Main function"""
+    # Check for help flag
+    if len(sys.argv) > 1 and sys.argv[1] in ('-h', '--help'):
+        print_usage()
+        sys.exit(0)
+    
     if len(sys.argv) < 2:
-        print("Usage: python3 check_error_format.py <root_directory_or_file>")
-        print("Example: python3 check_error_format.py /path/to/terraform-provider-huaweicloud")
-        print("Example: python3 check_error_format.py /path/to/file.go")
+        print("Error: No target directory or file specified", file=sys.stderr)
+        print("\nUse 'error-format-check --help' for usage information.", file=sys.stderr)
         sys.exit(1)
     
     target_path = sys.argv[1]
