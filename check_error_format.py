@@ -101,10 +101,12 @@ def main():
     
     # Run all rules
     for rule in rules:
-        print(f"\nRunning {rule.rule_id}: {rule.rule_name}...")
+        print(f"\nRunning {rule.rule_id}: {rule.rule_name}...", flush=True)
+        sys.stdout.flush()
         issues = rule.check(root_path)
         all_issues.extend(issues)
-        print(f"  Found {len(issues)} issue(s)")
+        print(f"  Found {len(issues)} issue(s)", flush=True)
+        sys.stdout.flush()
     
     # Output results
     if all_issues:
