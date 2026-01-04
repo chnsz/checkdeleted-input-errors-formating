@@ -4,6 +4,7 @@ Code Quality Check Tool
 
 This tool runs all configured code quality rules to check code.
 """
+import argparse
 import os
 import sys
 from pathlib import Path
@@ -46,7 +47,38 @@ def main():
         print("\nUse 'error-format-check --help' for usage information.", file=sys.stderr)
         sys.exit(1)
     
-    target_path = sys.argv[1]
+    parser = argparse.ArgumentParser(
+        prog='error-format-check',
+        description=(
+            'Error Format Tracing Tool\n'
+            'Check whether the `error` argument passed to `CheckDeletedDiag` method '
+            'in Terraform Provider code has been formatted. Formatting errors corrupts '
+            'the original error type, preventing effective error recognition.'
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=(
+            'Examples:\n'
+            '  error-format-check -d /path/to/terraform-provider-huaweicloud\n'
+            '  error-format-check -d ./huaweicloud/services/fgs\n'
+            '  error-format-check -d /path/to/file.go\n'
+            '\n'
+            'For more information, visit:\n'
+            '  https://github.com/Lance52259/errors-format-tracing'
+        )
+    )
+    
+    parser.add_argument(
+        '-d', '--directory',
+        dest='target_path',
+        required=True,
+        metavar='<directory_or_file>',
+        help='Target directory or Go file to check'
+    )
+    
+    # Parse arguments
+    args = parser.parse_args()
+    
+    target_path = args.target_path
     
     if not os.path.exists(target_path):
         print(f"Error: {target_path} does not exist", file=sys.stderr)
