@@ -1,0 +1,43 @@
+name: Check Error Format
+
+on:
+  pull_request:
+    paths:
+      - '**.go'
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - '**.go'
+  workflow_dispatch:
+    inputs:
+      target_repo:
+        description: 'Target repository path (relative to workspace)'
+        required: true
+        default: 'huaweicloud/terraform-provider-huaweicloud'
+
+jobs:
+  check-error-format:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout current repository
+        uses: actions/checkout@v4
+
+      - name: Checkout target repository
+        uses: actions/checkout@v4
+        with:
+          repository: huaweicloud/terraform-provider-huaweicloud
+          path: target-repo
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Run error format checker
+        run: |
+          python3 check_error_format.py target-repo
+        continue-on-error: false
+
