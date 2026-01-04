@@ -70,14 +70,15 @@ After installation, the tool will be installed to `~/.local/bin/error-format-che
 After installation, you can use it directly:
 
 ```bash
-error-format-check <directory_or_file>
+error-format-check -d <directory_or_file>
 ```
 
 Examples:
 ```bash
-error-format-check /path/to/terraform-provider-huaweicloud
-error-format-check ./huaweicloud/services/fgs
-error-format-check /path/to/file.go
+error-format-check -d /path/to/terraform-provider-huaweicloud
+error-format-check -d ./huaweicloud/services/fgs
+error-format-check -d /path/to/file.go
+error-format-check --help  # Show help information
 ```
 
 **Note:** If the command is not available after installation, run `source ~/.bashrc` (or `source ~/.zshrc`) to refresh the environment variables, or reopen the terminal.
@@ -89,12 +90,14 @@ If you need to install manually, you can clone the repository and run it directl
 ```bash
 git clone https://github.com/Lance52259/errors-format-tracing.git
 cd errors-format-tracing
-python3 check_error_format.py <root_directory>
+python3 check_error_format.py -d <root_directory>
 ```
 
 Example:
 ```bash
-python3 check_error_format.py /path/to/terraform-provider-huaweicloud
+python3 check_error_format.py -d /path/to/terraform-provider-huaweicloud
+python3 check_error_format.py -d ./huaweicloud/services/fgs
+python3 check_error_format.py --help  # Show help information
 ```
 
 ### GitHub Actions
