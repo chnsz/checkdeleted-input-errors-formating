@@ -7,6 +7,8 @@ causing the method to fail to effectively recognize the error content.
 """
 import os
 import re
+import json
+import subprocess
 from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor, as_completed
 from functools import lru_cache
 from pathlib import Path
@@ -15,9 +17,53 @@ import multiprocessing
 
 from rules.base_rule import BaseRule, Issue
 
+# Path to Go AST parser executable
+_GO_AST_PARSER_PATH = Path(__file__).parent / "go_ast_parser"
 
-def _extract_functions_from_file(file_path_str: str) -> Dict[str, dict]:
-    """Extract function definitions from a single file (for parallel processing)"""
+
+def _extract_functions_from_file_ast(file_path_str: str) -> Dict[str, dict]:
+    """Extract function definitions using Go AST parser"""
+    file_path = Path(file_path_str)
+    
+    if not _GO_AST_PARSER_PATH.exists():
+        # Fallback to regex-based extraction if AST parser is not available
+        return _extract_functions_from_file_regex(file_path_str)
+    
+    try:
+        # Call Go AST parser
+        result = subprocess.run(
+            [str(_GO_AST_PARSER_PATH), str(file_path)],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=True
+        )
+        
+        # Parse JSON output
+        functions_data = json.loads(result.stdout)
+        
+        # Convert to expected format
+        functions = {}
+        for func_info in functions_data:
+            func_key = f"{file_path}:{func_info['name']}"
+            functions[func_key] = {
+                'name': func_info['name'],
+                'file': str(file_path),
+                'line': func_info['line'],
+                'body_start_line': func_info['body_start_line'],
+                'body_end_line': func_info['body_end_line'],
+                'file_path': file_path,
+                'body': ''  # Body not needed when we have line numbers
+            }
+        
+        return functions
+    except (subprocess.TimeoutExpired, subprocess.CalledProcessError, json.JSONDecodeError, FileNotFoundError) as e:
+        # Fallback to regex-based extraction on error
+        return _extract_functions_from_file_regex(file_path_str)
+
+
+def _extract_functions_from_file_regex(file_path_str: str) -> Dict[str, dict]:
+    """Extract function definitions from a single file using regex (fallback method)"""
     file_path = Path(file_path_str)
     try:
         with open(file_path, 'r', encoding='utf-8') as f:
@@ -46,16 +92,26 @@ def _extract_functions_from_file(file_path_str: str) -> Dict[str, dict]:
         lines_before_func = content[:func_start].split('\n')
         func_body_start_line = len(lines_before_func)
         
+        # Calculate body end line
+        func_body_lines = func_body.split('\n')
+        func_body_end_line = func_body_start_line + len(func_body_lines) - 1
+        
         functions[f"{file_path}:{func_name}"] = {
             'name': func_name,
             'file': str(file_path),
             'line': line_num,
             'body': func_body,
             'file_path': file_path,
-            'body_start_line': func_body_start_line
+            'body_start_line': func_body_start_line,
+            'body_end_line': func_body_end_line
         }
     
     return functions
+
+
+def _extract_functions_from_file(file_path_str: str) -> Dict[str, dict]:
+    """Extract function definitions from a single file (uses AST parser if available)"""
+    return _extract_functions_from_file_ast(file_path_str)
 
 
 def _find_function_end(content: str, start_pos: int) -> int:
@@ -82,9 +138,17 @@ def _find_function_end(content: str, start_pos: int) -> int:
             continue
         elif in_string and char == string_char:
             # Check if it's escaped
-            if char != '`' and i > 0 and content[i-1] == '\\':
-                i += 1
-                continue
+            if char != '`':
+                # Count consecutive backslashes - if odd number, it's escaped
+                backslash_count = 0
+                check_pos = i - 1
+                while check_pos >= 0 and content[check_pos] == '\\':
+                    backslash_count += 1
+                    check_pos -= 1
+                if backslash_count % 2 == 1:
+                    # Odd number of backslashes means escaped
+                    i += 1
+                    continue
             in_string = False
             string_char = None
             i += 1
@@ -136,7 +200,14 @@ def _find_function_end(content: str, start_pos: int) -> int:
                 pos += 1
                 continue
             # For other strings, check if escaped
-            if pos > 0 and content[pos-1] == '\\':
+            # Count consecutive backslashes - if odd number, it's escaped
+            backslash_count = 0
+            check_pos = pos - 1
+            while check_pos >= 0 and content[check_pos] == '\\':
+                backslash_count += 1
+                check_pos -= 1
+            if backslash_count % 2 == 1:
+                # Odd number of backslashes means escaped
                 pos += 1
                 continue
             in_string = False
@@ -158,6 +229,47 @@ def _find_function_end(content: str, start_pos: int) -> int:
         pos += 1
     
     return len(content)
+
+
+def _find_containing_function(content: str, line_num: int, function_definitions: Dict[str, dict], file_path: Optional[Path] = None) -> Optional[str]:
+    """Find the function that contains the given line number"""
+    target_line = line_num  # Use 1-based line number for comparison
+    
+    # Find the function that contains this line
+    # Sort by start line in reverse order to check nested functions first
+    sorted_funcs = sorted(function_definitions.items(), 
+                         key=lambda x: x[1]['line'], reverse=True)
+    
+    for func_key, func_info in sorted_funcs:
+        # If file_path is provided, only check functions in the same file
+        if file_path is not None:
+            func_file_path = func_info.get('file_path') or Path(func_info.get('file', ''))
+            if func_file_path != file_path:
+                continue
+        
+        func_start_line = func_info['line']  # 1-based line number
+        
+        # Use body_end_line if available (from AST parser), otherwise calculate from body
+        if 'body_end_line' in func_info:
+            func_end_line = func_info['body_end_line']
+        else:
+            func_body = func_info.get('body', '')
+            func_body_lines = func_body.split('\n')
+            # Function body includes the function signature line, so end line is start + body_lines - 1
+            func_end_line = func_start_line + len(func_body_lines) - 1
+        
+        if func_start_line <= target_line <= func_end_line:
+            return func_info['name']
+    
+    return None
+
+
+def _is_read_context_function(func_name: str) -> bool:
+    """Check if function name matches ReadContext method pattern"""
+    # ReadContext methods typically named as: resourceXXXRead or dataSourceXXXRead
+    # Pattern: ends with 'Read' and starts with 'resource' or 'dataSource'
+    read_pattern = re.compile(r'^(resource|dataSource)\w+Read$')
+    return bool(read_pattern.match(func_name))
 
 
 def _check_file_for_issues(args: Tuple[str, str, Dict[str, dict]]) -> List[dict]:
@@ -188,6 +300,12 @@ def _check_file_for_issues(args: Tuple[str, str, Dict[str, dict]]) -> List[dict]
     
     # Trace error source for each call
     for call_line, error_var in calls:
+        # Check if this call is in a ReadContext method
+        containing_func = _find_containing_function(content, call_line, function_definitions, file_path)
+        if not containing_func or not _is_read_context_function(containing_func):
+            # Skip if not in ReadContext method
+            continue
+        
         source_func = _trace_error_source(content, error_var, call_line)
         
         if source_func:
@@ -224,6 +342,29 @@ def _trace_error_source(content: str, error_var: str, call_line: int) -> Optiona
         if not line_stripped or line_stripped.startswith('//'):
             continue
         
+        # Check if error variable is returned via diag.FromErr or diag.Errorf before reaching CheckDeletedDiag
+        # If so, it won't reach CheckDeletedDiag, so we should skip tracing
+        if i < call_line - 1:
+            # Check if there's a return statement between current line and CheckDeletedDiag call
+            for j in range(i + 1, call_line):
+                check_line = lines[j].strip()
+                # Skip empty lines and comments
+                if not check_line or check_line.startswith('//'):
+                    continue
+                # If error is returned via diag.FromErr or diag.Errorf, it won't reach CheckDeletedDiag
+                # Pattern: return diag.FromErr(err) or return diag.Errorf("...", err)
+                if re.search(rf'return\s+diag\.(FromErr|Errorf)\s*\([^)]*{error_var}', check_line):
+                    return None
+                # Also check for if err != nil { return diag.FromErr(err) } pattern
+                if re.search(rf'if\s+{error_var}\s*!=\s*nil', check_line):
+                    # Check next few lines for return diag.FromErr or diag.Errorf
+                    for k in range(j + 1, min(j + 5, call_line)):
+                        next_check = lines[k].strip()
+                        if not next_check or next_check.startswith('//'):
+                            continue
+                        if re.search(r'return\s+diag\.(FromErr|Errorf)', next_check):
+                            return None
+        
         # Match pattern: resp, err := FunctionName(...) or resp, err = FunctionName(...)
         two_var_pattern = re.compile(
             r'(\w+)\s*,\s*(\w+)\s*(?::=|=)\s*(\w+)\s*\('
@@ -232,7 +373,9 @@ def _trace_error_source(content: str, error_var: str, call_line: int) -> Optiona
         if match:
             var1, var2, func_name = match.groups()
             if error_var == var1 or error_var == var2:
-                return func_name
+                # Verify this error actually reaches CheckDeletedDiag
+                if _verify_error_reaches_check_deleted(lines, error_var, i + 1, call_line):
+                    return func_name
         
         # Match more variables case
         multi_assign_pattern = re.compile(
@@ -244,17 +387,57 @@ def _trace_error_source(content: str, error_var: str, call_line: int) -> Optiona
             func_name = match.group(2)
             vars_list = [v.strip() for v in vars_part.split(',')]
             if error_var in vars_list:
-                return func_name
+                # Verify this error actually reaches CheckDeletedDiag
+                if _verify_error_reaches_check_deleted(lines, error_var, i + 1, call_line):
+                    return func_name
         
         # Check single variable assignment
+        # Match: err = FunctionName(...) or err := FunctionName(...)
+        # Also match: if err = FunctionName(...) or if err := FunctionName(...)
         single_assign_pattern = re.compile(
-            rf'^{error_var}\s*(?::=|=)\s*(\w+)\s*\('
+            rf'(?:^|\s+){error_var}\s*(?::=|=)\s*(\w+)\s*\('
         )
         single_match = single_assign_pattern.search(line_stripped)
         if single_match:
-            return single_match.group(1)
+            # Verify this error actually reaches CheckDeletedDiag
+            if _verify_error_reaches_check_deleted(lines, error_var, i + 1, call_line):
+                return single_match.group(1)
     
     return None
+
+
+def _is_read_context_function(func_name: str) -> bool:
+    """Check if function name matches ReadContext method pattern"""
+    # ReadContext methods typically named as: resourceXXXRead or dataSourceXXXRead
+    # Pattern: ends with 'Read' and starts with 'resource' or 'dataSource'
+    read_pattern = re.compile(r'^(resource|dataSource)\w+Read$')
+    return bool(read_pattern.match(func_name))
+
+
+def _verify_error_reaches_check_deleted(lines: List[str], error_var: str, assign_line: int, check_line: int) -> bool:
+    """Verify that the error variable actually reaches CheckDeletedDiag without being returned via diag"""
+    # Check lines between assignment and CheckDeletedDiag call
+    for i in range(assign_line, check_line):
+        line = lines[i].strip()
+        # Skip empty lines and comments
+        if not line or line.startswith('//'):
+            continue
+        
+        # If error is returned via diag.FromErr or diag.Errorf, it won't reach CheckDeletedDiag
+        if re.search(rf'return\s+diag\.(FromErr|Errorf)\s*\([^)]*{error_var}', line):
+            return False
+        
+        # Check for if err != nil { return diag.FromErr(err) } pattern
+        if re.search(rf'if\s+{error_var}\s*!=\s*nil', line):
+            # Check next few lines for return diag.FromErr or diag.Errorf
+            for j in range(i + 1, min(i + 5, check_line)):
+                next_line = lines[j].strip()
+                if not next_line or next_line.startswith('//'):
+                    continue
+                if re.search(r'return\s+diag\.(FromErr|Errorf)', next_line):
+                    return False
+    
+    return True
 
 
 def _get_function_key(file_path_str: str, func_name: str, function_definitions: Dict[str, dict]) -> Optional[str]:
@@ -279,9 +462,23 @@ def _check_function_formats_error(func_key: str, function_definitions: Dict[str,
         return None
     
     func_info = function_definitions[func_key]
-    func_body = func_info['body']
-    body_start_line = func_info['body_start_line']
     
+    # If body is empty (from AST parser), read file to get body
+    func_body = func_info.get('body', '')
+    if not func_body:
+        file_path = func_info.get('file_path') or Path(func_info.get('file', ''))
+        try:
+            with open(file_path, 'r', encoding='utf-8') as f:
+                content = f.read()
+                lines = content.split('\n')
+                body_start_line = func_info.get('body_start_line', func_info['line'])
+                body_end_line = func_info.get('body_end_line', body_start_line)
+                # Extract function body lines (1-based to 0-based conversion)
+                func_body = '\n'.join(lines[body_start_line - 1:body_end_line])
+        except Exception:
+            return None
+    
+    body_start_line = func_info.get('body_start_line', func_info['line'])
     lines = func_body.split('\n')
     
     # Check if contains fmt.Errorf
@@ -340,7 +537,7 @@ def _check_function_formats_error(func_key: str, function_definitions: Dict[str,
 class Rule001(BaseRule):
     """CQ.001 Rule: Prohibiting Formatting of the `error` Argument of the `CheckDeletedDiag` Method"""
     
-    def __init__(self):
+    def __init__(self, show_progress: bool = False):
         super().__init__(
             rule_id="CQ.001",
             rule_name="Prohibiting Formatting of the `error` Argument of the `CheckDeletedDiag` Method",
@@ -357,6 +554,8 @@ class Rule001(BaseRule):
         self.reported_functions: Set[str] = set()
         # Cache file contents to avoid re-reading
         self.file_cache: Dict[str, str] = {}
+        # Whether to show progress information
+        self.show_progress: bool = show_progress
     
     def find_go_files(self, root_dir: Path) -> List[Path]:
         """Find all Go files"""
@@ -368,7 +567,7 @@ class Rule001(BaseRule):
             # Skip vendor directory and test files
             if "vendor" not in str(path) and not path.name.endswith("_test.go"):
                 go_files.append(path)
-            if count % 1000 == 0:
+            if count % 1000 == 0 and self.show_progress:
                 print(f"    [DEBUG] Scanned {count} files, found {len(go_files)} valid files...", flush=True)
                 sys.stdout.flush()
         return go_files
@@ -426,6 +625,12 @@ class Rule001(BaseRule):
         calls = self.find_check_deleted_calls(file_path, content)
         
         for call_line, error_var in calls:
+            # Check if this call is in a ReadContext method
+            containing_func = self._find_containing_function(content, call_line, file_path)
+            if not containing_func or not self._is_read_context_function(containing_func):
+                # Skip if not in ReadContext method
+                continue
+            
             # Trace error variable source
             source_func = self.trace_error_source(file_path, content, error_var, call_line)
             
@@ -479,6 +684,45 @@ class Rule001(BaseRule):
         """Get the complete key name of function"""
         return _get_function_key(str(file_path), func_name, self.function_definitions)
     
+    def _find_containing_function(self, content: str, line_num: int, file_path: Optional[Path] = None) -> Optional[str]:
+        """Find the function that contains the given line number"""
+        target_line = line_num  # Use 1-based line number for comparison
+        
+        # Find the function that contains this line
+        # Sort by start line in reverse order to check nested functions first
+        sorted_funcs = sorted(self.function_definitions.items(), 
+                             key=lambda x: x[1]['line'], reverse=True)
+        
+        for func_key, func_info in sorted_funcs:
+            # If file_path is provided, only check functions in the same file
+            if file_path is not None:
+                func_file_path = func_info.get('file_path') or Path(func_info.get('file', ''))
+                if func_file_path != file_path:
+                    continue
+            
+            func_start_line = func_info['line']  # 1-based line number
+            
+            # Use body_end_line if available (from AST parser), otherwise calculate from body
+            if 'body_end_line' in func_info:
+                func_end_line = func_info['body_end_line']
+            else:
+                func_body = func_info.get('body', '')
+                func_body_lines = func_body.split('\n')
+                # Function body includes the function signature line, so end line is start + body_lines - 1
+                func_end_line = func_start_line + len(func_body_lines) - 1
+            
+            if func_start_line <= target_line <= func_end_line:
+                return func_info['name']
+        
+        return None
+    
+    def _is_read_context_function(self, func_name: str) -> bool:
+        """Check if function name matches ReadContext method pattern"""
+        # ReadContext methods typically named as: resourceXXXRead or dataSourceXXXRead
+        # Pattern: ends with 'Read' and starts with 'resource' or 'dataSource'
+        read_pattern = re.compile(r'^(resource|dataSource)\w+Read$')
+        return bool(read_pattern.match(func_name))
+    
     def check(self, root_dir: Path) -> List[Issue]:
         """Execute rule check with parallel processing"""
         import sys
@@ -489,17 +733,18 @@ class Rule001(BaseRule):
         self.file_cache.clear()
         
         root_path = Path(root_dir)
-        print(f"  [DEBUG] Finding Go files in {root_path}...", flush=True)
         go_files = self.find_go_files(root_path)
         
         total_files = len(go_files)
-        print(f"  Found {total_files} Go file(s) to process", flush=True)
+        if self.show_progress:
+            print(f"  Found {total_files} Go file(s) to process", flush=True)
         
         # Determine optimal worker count
         max_workers = min(multiprocessing.cpu_count() or 4, 8)  # Limit to 8 workers max
         
         # First pass: extract all function definitions (parallel)
-        print(f"  Extracting function definitions (using {max_workers} workers)...", flush=True)
+        if self.show_progress:
+            print(f"  Extracting function definitions (using {max_workers} workers)...", flush=True)
         
         with ThreadPoolExecutor(max_workers=max_workers) as executor:
             future_to_file = {
@@ -514,17 +759,20 @@ class Rule001(BaseRule):
                     functions = future.result()
                     self.function_definitions.update(functions)
                     processed += 1
-                    if processed % 100 == 0:
+                    if self.show_progress and processed % 100 == 0:
                         print(f"    Processed {processed}/{total_files} files...", flush=True)
                 except Exception as e:
-                    print(f"Warning: Failed to process {file_path}: {e}", file=sys.stderr)
-                    sys.stderr.flush()
+                    if self.show_progress:
+                        print(f"Warning: Failed to process {file_path}: {e}", file=sys.stderr)
+                        sys.stderr.flush()
                     processed += 1
         
-        print(f"  Extracted {len(self.function_definitions)} function definition(s)", flush=True)
+        if self.show_progress:
+            print(f"  Extracted {len(self.function_definitions)} function definition(s)", flush=True)
         
         # Cache file contents for second pass
-        print("  Caching file contents...", flush=True)
+        if self.show_progress:
+            print("  Caching file contents...", flush=True)
         for file_path in go_files:
             try:
                 with open(file_path, 'r', encoding='utf-8') as f:
@@ -533,7 +781,8 @@ class Rule001(BaseRule):
                 pass
         
         # Second pass: check CheckDeletedDiag calls (parallel)
-        print(f"  Checking CheckDeletedDiag calls (using {max_workers} workers)...", flush=True)
+        if self.show_progress:
+            print(f"  Checking CheckDeletedDiag calls (using {max_workers} workers)...", flush=True)
         
         # Prepare arguments for parallel processing
         check_args = [
@@ -564,12 +813,12 @@ class Rule001(BaseRule):
                             )
                             reported_funcs.add(func_key)
                     processed += 1
-                    if processed % 100 == 0:
+                    if self.show_progress and processed % 100 == 0:
                         print(f"    Checked {processed}/{total_files} files...", flush=True)
                 except Exception as e:
-                    print(f"Warning: Failed to check {file_path_str}: {e}", file=sys.stderr)
-                    sys.stderr.flush()
+                    if self.show_progress:
+                        print(f"Warning: Failed to check {file_path_str}: {e}", file=sys.stderr)
+                        sys.stderr.flush()
                     processed += 1
         
-        print(f"  [DEBUG] Check completed, returning {len(self.get_issues())} issues", flush=True)
         return self.get_issues()
