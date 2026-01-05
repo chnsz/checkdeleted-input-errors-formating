@@ -43,6 +43,16 @@ if ! command -v git &> /dev/null; then
 fi
 echo -e "${GREEN}✓ Git: $(git --version)${NC}"
 
+# 检查 Go（可选，用于编译 Go AST 解析器）
+if command -v go &> /dev/null; then
+    echo -e "${GREEN}✓ Go: $(go version)${NC}"
+    GO_AVAILABLE=true
+else
+    echo -e "${YELLOW}⚠ 警告: 未找到 Go（可选）${NC}"
+    echo "  Go AST 解析器将不会被编译。工具将使用基于正则表达式的提取方法。"
+    GO_AVAILABLE=false
+fi
+
 # 创建必要目录
 echo -e "${YELLOW}创建目录结构...${NC}"
 mkdir -p "$INSTALL_DIR"
@@ -75,11 +85,26 @@ if [ ! -f "$PYTHON_SCRIPT" ]; then
     exit 1
 fi
 
+# 编译 Go AST 解析器（如果 Go 可用）
+if [ "$GO_AVAILABLE" = true ]; then
+    echo -e "${YELLOW}编译 Go AST 解析器...${NC}"
+    GO_AST_PARSER_DIR="$TOOL_DIR/rules/cq_rules"
+    if [ -f "$GO_AST_PARSER_DIR/go_ast_parser.go" ]; then
+        cd "$GO_AST_PARSER_DIR"
+        if go build -o go_ast_parser go_ast_parser.go 2>/dev/null; then
+            echo -e "${GREEN}✓ Go AST 解析器编译成功${NC}"
+        else
+            echo -e "${YELLOW}⚠ 警告: Go AST 解析器编译失败（将使用正则表达式回退方法）${NC}"
+        fi
+        cd - > /dev/null
+    fi
+fi
+
 # 测试脚本是否可执行
-if python3 "$PYTHON_SCRIPT" --help > /dev/null 2>&1 || python3 "$PYTHON_SCRIPT" . > /dev/null 2>&1; then
+if python3 "$PYTHON_SCRIPT" --help > /dev/null 2>&1; then
     echo -e "${GREEN}✓ 工具验证成功${NC}"
 else
-    echo -e "${YELLOW}⚠ 警告: 工具验证返回非零退出码（如果没有发现问题，这可能是正常的）${NC}"
+    echo -e "${YELLOW}⚠ 警告: 工具验证返回非零退出码（这可能是正常的）${NC}"
 fi
 
 # 创建可执行的包装脚本
@@ -182,7 +207,7 @@ fi
 
 # 最终测试
 echo -e "${YELLOW}进行最终测试...${NC}"
-if "$WRAPPER_SCRIPT" --help > /dev/null 2>&1 || "$WRAPPER_SCRIPT" . > /dev/null 2>&1; then
+if "$WRAPPER_SCRIPT" --help > /dev/null 2>&1; then
     echo -e "${GREEN}✅ 部署成功！${NC}"
 else
     echo -e "${YELLOW}⚠ 警告: 最终测试返回非零退出码（这可能是正常的）${NC}"
@@ -198,13 +223,15 @@ echo "  工具目录: $TOOL_DIR"
 echo "  可执行文件: $WRAPPER_SCRIPT"
 echo ""
 echo -e "${YELLOW}使用方法:${NC}"
-echo "  error-format-check <directory_or_file>  # 检查指定目录或文件"
-echo "  error-format-check .                     # 检查当前目录"
-echo "  error-format-check /path/to/file.go      # 检查特定文件"
+echo "  error-format-check -d <directory_or_file>  # 检查指定目录或文件"
+echo "  error-format-check -d .                     # 检查当前目录"
+echo "  error-format-check -d /path/to/file.go     # 检查特定文件"
+echo "  error-format-check -d /path/to/dir -p true  # 检查并显示进度信息"
 echo ""
 echo -e "${YELLOW}示例:${NC}"
-echo "  error-format-check /path/to/terraform-provider-huaweicloud"
-echo "  error-format-check ./huaweicloud/services/fgs"
+echo "  error-format-check -d /path/to/terraform-provider-huaweicloud"
+echo "  error-format-check -d ./huaweicloud/services/fgs"
+echo "  error-format-check -d /path/to/file.go -p true"
 echo ""
 echo -e "${YELLOW}环境配置:${NC}"
 if [ "$PATH_ALREADY_SET" = true ]; then
