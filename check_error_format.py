@@ -104,8 +104,7 @@ def main():
             print(f"\nTotal: {len(all_issues)} issue(s) found")
             sys.exit(len(all_issues))
         else:
-            if show_progress:
-                print("\n✓ No issues found!")
+            print("\n✓ No issues found!")
             sys.exit(0)
     except KeyboardInterrupt:
         print("\nInterrupted by user", file=sys.stderr)
