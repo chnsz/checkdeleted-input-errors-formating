@@ -43,6 +43,16 @@ if ! command -v git &> /dev/null; then
 fi
 echo -e "${GREEN}✓ Git: $(git --version)${NC}"
 
+# Check Go (optional, for building Go AST parser)
+if command -v go &> /dev/null; then
+    echo -e "${GREEN}✓ Go: $(go version)${NC}"
+    GO_AVAILABLE=true
+else
+    echo -e "${YELLOW}⚠ Warning: Go not found (optional)${NC}"
+    echo "  Go AST parser will not be built. Tool will use regex-based extraction."
+    GO_AVAILABLE=false
+fi
+
 # Create necessary directories
 echo -e "${YELLOW}Creating directory structure...${NC}"
 mkdir -p "$INSTALL_DIR"
@@ -182,7 +192,7 @@ fi
 
 # Final test
 echo -e "${YELLOW}Performing final test...${NC}"
-if "$WRAPPER_SCRIPT" --help > /dev/null 2>&1 || "$WRAPPER_SCRIPT" . > /dev/null 2>&1; then
+if "$WRAPPER_SCRIPT" --help > /dev/null 2>&1; then
     echo -e "${GREEN}✅ Deployment successful!${NC}"
 else
     echo -e "${YELLOW}⚠ Warning: Final test returned non-zero exit code (this may be normal)${NC}"
@@ -198,13 +208,15 @@ echo "  Tool directory: $TOOL_DIR"
 echo "  Executable file: $WRAPPER_SCRIPT"
 echo ""
 echo -e "${YELLOW}Usage:${NC}"
-echo "  error-format-check <directory_or_file>  # Check specified directory or file"
-echo "  error-format-check .                     # Check current directory"
-echo "  error-format-check /path/to/file.go      # Check specific file"
+echo "  error-format-check -d <directory_or_file>  # Check specified directory or file"
+echo "  error-format-check -d .                     # Check current directory"
+echo "  error-format-check -d /path/to/file.go     # Check specific file"
+echo "  error-format-check -d /path/to/dir -p true # Check with progress output"
 echo ""
 echo -e "${YELLOW}Examples:${NC}"
-echo "  error-format-check /path/to/terraform-provider-huaweicloud"
-echo "  error-format-check ./huaweicloud/services/fgs"
+echo "  error-format-check -d /path/to/terraform-provider-huaweicloud"
+echo "  error-format-check -d ./huaweicloud/services/fgs"
+echo "  error-format-check -d /path/to/file.go -p true"
 echo ""
 echo -e "${YELLOW}Environment Configuration:${NC}"
 if [ "$PATH_ALREADY_SET" = true ]; then
