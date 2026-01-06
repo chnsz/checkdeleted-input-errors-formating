@@ -1,0 +1,116 @@
+name: Check Error Format
+
+# This workflow template is for integrating Error Format Tracing Tool into other repositories
+# Usage:
+# 1. Copy this file to the target repository's .github/workflows/ directory
+# 2. Rename it to check-error-format.yml
+# 3. Adjust trigger conditions and path filters as needed
+
+on:
+  pull_request:
+    paths:
+      - '**.go'
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - '**.go'
+  workflow_dispatch:
+
+jobs:
+  check-error-format:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.19'
+
+      - name: Checkout Error Format Tracing Tool
+        uses: actions/checkout@v4
+        with:
+          repository: Lance52259/errors-format-tracing
+          # Use specific version tag (recommended for production)
+          ref: v1.0.0
+          # Or use main branch (get latest features, but may be unstable)
+          # ref: main
+          path: error-format-tool
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build Go AST parser
+        run: |
+          cd error-format-tool/rules/cq_rules
+          go build -o go_ast_parser go_ast_parser.go
+
+      - name: Run error format checker
+        run: |
+          set +e  # Don't exit on error immediately
+          
+          # Run the tool and capture output
+          # Use the current repository's root directory as the check target
+          # ${{ github.workspace }} is the root directory of the current repository
+          output=$(cd error-format-tool && python3 check_error_format.py -d ${{ github.workspace }} 2>&1)
+          exit_code=$?
+          
+          set -e  # Re-enable exit on error
+          
+          # Check for Python compilation/syntax errors (these appear before our code runs)
+          if echo "$output" | grep -qE "(SyntaxError|IndentationError|ImportError|ModuleNotFoundError|NameError.*check_error_format|Traceback|File.*line.*in)"; then
+            echo "Error: Tool execution failed due to code/compilation error"
+            echo "$output"
+            exit 1
+          fi
+          
+          # Exit code 2: Argument parsing error (tool code issue) - should fail
+          if [ $exit_code -eq 2 ]; then
+            echo "Error: Tool execution failed due to argument parsing error (exit code 2)"
+            echo "$output"
+            exit 2
+          fi
+          
+          # Exit code 130: Keyboard interrupt (should not happen in CI, but handle it)
+          if [ $exit_code -eq 130 ]; then
+            echo "Error: Tool execution was interrupted"
+            echo "$output"
+            exit 1
+          fi
+          
+          # Display the output
+          echo "$output"
+          
+          # Exit code 0: No issues found - success
+          # Exit code 1: File not found or unexpected error - tool executed, but had issues
+          # Exit code > 2: Issues found - tool executed successfully, found issues
+          # For exit code 1, check if it's a file not found (acceptable) or other error
+          if [ $exit_code -eq 1 ]; then
+            if echo "$output" | grep -qE "does not exist"; then
+              echo "Tool executed successfully (file not found, exit code: $exit_code)"
+              exit 0
+            else
+              echo "Error: Tool execution failed with unexpected error (exit code: $exit_code)"
+              echo "$output"
+              exit 1
+            fi
+          fi
+          
+          # Exit code > 2: Issues found - tool executed successfully
+          if [ $exit_code -gt 2 ]; then
+            echo "Tool executed successfully (found $exit_code issue(s), exit code: $exit_code)"
+            # If you want the workflow to fail when issues are found, uncomment the line below
+            # exit 1
+            exit 0
+          fi
+          
+          # Exit code 0: No issues found - success
+          echo "Tool executed successfully (no issues found, exit code: $exit_code)"
+          exit 0
+
