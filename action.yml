@@ -49,9 +49,22 @@ runs:
       run: |
         set +e
         
+        # Convert relative path to absolute path (relative to workspace)
+        INPUT_DIR="${{ inputs.directory }}"
+        if [[ "$INPUT_DIR" == /* ]]; then
+          # Already absolute path
+          TARGET_DIR="$INPUT_DIR"
+        elif [[ "$INPUT_DIR" == "." ]]; then
+          # Current directory means workspace root
+          TARGET_DIR="${{ github.workspace }}"
+        else
+          # Relative path, make it absolute relative to workspace
+          TARGET_DIR="${{ github.workspace }}/$INPUT_DIR"
+        fi
+        
         # Run the tool and capture output
         cd ${{ github.action_path }}
-        output=$(python3 check_error_format.py -d "${{ inputs.directory }}" -p "${{ inputs.show-progress }}" 2>&1)
+        output=$(python3 check_error_format.py -d "$TARGET_DIR" -p "${{ inputs.show-progress }}" 2>&1)
         exit_code=$?
         
         set -e
