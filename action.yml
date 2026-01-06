@@ -86,7 +86,7 @@ runs:
           issue_count=$(echo "$output" | grep -oE "Total: [0-9]+ issue" | grep -oE "[0-9]+" || echo "0")
         fi
         
-        # Set outputs
+        # Set step outputs (for internal use)
         if [ $exit_code -gt 2 ]; then
           echo "result=failure" >> $GITHUB_OUTPUT
           echo "issue-count=$issue_count" >> $GITHUB_OUTPUT
@@ -106,4 +106,27 @@ runs:
         else
           exit $exit_code
         fi
+
+    - name: Set action outputs
+      shell: bash
+      if: always()
+      run: |
+        # In composite actions, outputs must be set in a step to be accessible from the workflow
+        # Read outputs from the check step and set them as action outputs
+        CHECK_RESULT="${{ steps.check.outputs.result }}"
+        CHECK_ISSUE_COUNT="${{ steps.check.outputs.issue-count }}"
+        
+        # Set defaults if outputs are empty
+        if [ -z "$CHECK_RESULT" ]; then
+          CHECK_RESULT="error"
+        fi
+        if [ -z "$CHECK_ISSUE_COUNT" ]; then
+          CHECK_ISSUE_COUNT="0"
+        fi
+        
+        # Set action outputs (these will be accessible from the calling workflow)
+        echo "result=$CHECK_RESULT" >> $GITHUB_OUTPUT
+        echo "issue-count=$CHECK_ISSUE_COUNT" >> $GITHUB_OUTPUT
+        
+        echo "Action outputs set: result=$CHECK_RESULT, issue-count=$CHECK_ISSUE_COUNT"
 
