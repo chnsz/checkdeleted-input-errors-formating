@@ -19,8 +19,10 @@ inputs:
 outputs:
   result:
     description: 'Check result (success/failure)'
+    value: ${{ steps.set-outputs.outputs.result }}
   issue-count:
     description: 'Number of issues found'
+    value: ${{ steps.set-outputs.outputs.issue-count }}
 
 runs:
   using: 'composite'
@@ -108,6 +110,7 @@ runs:
         fi
 
     - name: Set action outputs
+      id: set-outputs
       shell: bash
       if: always()
       run: |
@@ -124,7 +127,7 @@ runs:
           CHECK_ISSUE_COUNT="0"
         fi
         
-        # Set action outputs (these will be accessible from the calling workflow)
+        # Set step outputs (these will be referenced by action outputs via value field)
         echo "result=$CHECK_RESULT" >> $GITHUB_OUTPUT
         echo "issue-count=$CHECK_ISSUE_COUNT" >> $GITHUB_OUTPUT
         
