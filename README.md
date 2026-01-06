@@ -139,7 +139,13 @@ python3 check_error_format.py -d <directory_or_file> [-p <true|false>]
 
 ### GitHub Actions
 
-The tool can be run in GitHub Actions workflows. See `.github/workflows/check-error-format.yml` for an example.
+The tool can be run in GitHub Actions workflows. 
+
+**For integrating this tool into other repositories**, see:
+- [Workflow Integration Guide (English)](docs/en-us/WORKFLOW_INTEGRATION.md)
+- [Workflow Integration Guide (中文)](docs/zh-cn/WORKFLOW_INTEGRATION.md)
+
+**For examples in this repository**, see `.github/workflows/check-error-format.yml`.
 
 The workflow:
 - Automatically builds the Go AST parser
