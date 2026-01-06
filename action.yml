@@ -88,6 +88,15 @@ runs:
           issue_count=$(echo "$output" | grep -oE "Total: [0-9]+ issue" | grep -oE "[0-9]+" || echo "0")
         fi
         
+        # Extract error details for SUMMARY
+        # Save errors to a temporary file for later processing
+        ERROR_FILE=$(mktemp)
+        if [ $exit_code -gt 2 ]; then
+          # Extract all error lines (format: "Error - {file_path} (line {line_number}): {message}")
+          echo "$output" | grep -E "^Error - " > "$ERROR_FILE" || true
+        fi
+        echo "error-file=$ERROR_FILE" >> $GITHUB_OUTPUT
+        
         # Set step outputs (for internal use)
         if [ $exit_code -gt 2 ]; then
           echo "result=failure" >> $GITHUB_OUTPUT
@@ -109,7 +118,7 @@ runs:
           exit $exit_code
         fi
 
-    - name: Set action outputs
+    - name: Set action outputs and generate summary
       id: set-outputs
       shell: bash
       if: always()
@@ -118,6 +127,7 @@ runs:
         # Read outputs from the check step and set them as action outputs
         CHECK_RESULT="${{ steps.check.outputs.result }}"
         CHECK_ISSUE_COUNT="${{ steps.check.outputs.issue-count }}"
+        ERROR_FILE="${{ steps.check.outputs.error-file }}"
         
         # Set defaults if outputs are empty
         if [ -z "$CHECK_RESULT" ]; then
@@ -132,4 +142,106 @@ runs:
         echo "issue-count=$CHECK_ISSUE_COUNT" >> $GITHUB_OUTPUT
         
         echo "Action outputs set: result=$CHECK_RESULT, issue-count=$CHECK_ISSUE_COUNT"
+        
+        # Generate GitHub Actions SUMMARY
+        if [ "$CHECK_RESULT" = "failure" ] && [ -n "$ERROR_FILE" ] && [ -f "$ERROR_FILE" ]; then
+          # Count total issues
+          TOTAL_ISSUES=$CHECK_ISSUE_COUNT
+          
+          # Write summary header
+          {
+            echo "## 🔍 Error Format Tracing Check Results"
+            echo ""
+            echo "### 📊 Summary"
+            echo ""
+            if [ "$TOTAL_ISSUES" -gt 0 ]; then
+              echo "❌ **Found $TOTAL_ISSUES issue(s)** that need to be fixed."
+            else
+              echo "✅ **No issues found!**"
+            fi
+            echo ""
+            
+            # Group errors by file
+            if [ "$TOTAL_ISSUES" -gt 0 ]; then
+              echo "### 📋 Issues by File"
+              echo ""
+              
+              # Sort errors by file path for grouping
+              SORTED_ERRORS=$(mktemp)
+              sort -t'(' -k1,1 "$ERROR_FILE" > "$SORTED_ERRORS"
+              
+              # Process errors and group by file
+              CURRENT_FILE=""
+              CURRENT_FILE_COUNT=0
+              
+              while IFS= read -r line; do
+                # Parse: "Error - {file_path} (line {line_number}): {message}"
+                if [[ $line =~ ^Error\ -\ (.+)\ \(line\ ([0-9]+)\):\ (.+)$ ]]; then
+                  file_path="${BASH_REMATCH[1]}"
+                  line_num="${BASH_REMATCH[2]}"
+                  message="${BASH_REMATCH[3]}"
+                  
+                  # If this is a new file, output previous file's errors and start new section
+                  if [ "$CURRENT_FILE" != "$file_path" ]; then
+                    # Close previous file section if exists
+                    if [ -n "$CURRENT_FILE" ]; then
+                      echo ""
+                    fi
+                    
+                    # Count errors for this file (simple count from sorted file)
+                    FILE_ERROR_COUNT=$(grep -c "^Error - $file_path " "$SORTED_ERRORS" 2>/dev/null || echo "1")
+                    
+                    # Start new file section
+                    echo "#### 📄 \`$file_path\` ($FILE_ERROR_COUNT issue(s))"
+                    echo ""
+                    CURRENT_FILE="$file_path"
+                    CURRENT_FILE_COUNT=0
+                  fi
+                  
+                  # Output error line
+                  echo "  - **Line $line_num**: $message"
+                  CURRENT_FILE_COUNT=$((CURRENT_FILE_COUNT + 1))
+                fi
+              done < "$SORTED_ERRORS"
+              
+              # Close last file section
+              if [ -n "$CURRENT_FILE" ]; then
+                echo ""
+              fi
+              
+              # Clean up sorted temp file
+              rm -f "$SORTED_ERRORS"
+              
+              echo "---"
+              echo ""
+              echo "### 💡 How to Fix"
+              echo ""
+              echo "The \`error\` argument passed to \`CheckDeletedDiag\` method should not be formatted (e.g., using \`fmt.Errorf\`, \`fmt.Sprintf\`, etc.)."
+              echo "Formatting errors corrupts the original error type, preventing the method from effectively recognizing error content."
+              echo ""
+              echo "**Example of incorrect usage:**"
+              echo "\`\`\`go"
+              echo "return common.CheckDeletedDiag(d, fmt.Errorf(\"error message: %v\", err), \"resource\")"
+              echo "\`\`\`"
+              echo ""
+              echo "**Example of correct usage:**"
+              echo "\`\`\`go"
+              echo "return common.CheckDeletedDiag(d, err, \"resource\")"
+              echo "\`\`\`"
+            fi
+          } >> $GITHUB_STEP_SUMMARY
+          
+          # Clean up temp file
+          rm -f "$ERROR_FILE"
+        else
+          # Write success summary
+          {
+            echo "## 🔍 Error Format Tracing Check Results"
+            echo ""
+            echo "### ✅ Summary"
+            echo ""
+            echo "**No issues found!** All error arguments passed to \`CheckDeletedDiag\` methods are correctly formatted."
+            echo ""
+          } >> $GITHUB_STEP_SUMMARY
+        fi
 
