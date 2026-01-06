@@ -1,0 +1,96 @@
+name: 'Error Format Tracing'
+description: 'Check whether the error argument passed to CheckDeletedDiag method in Terraform Provider code has been formatted'
+author: 'Lance52259'
+
+branding:
+  icon: 'alert-circle'
+  color: 'red'
+
+inputs:
+  directory:
+    description: 'Target directory or Go file to check'
+    required: true
+    default: '.'
+  show-progress:
+    description: 'Whether to show progress information (true/false)'
+    required: false
+    default: 'false'
+
+outputs:
+  result:
+    description: 'Check result (success/failure)'
+  issue-count:
+    description: 'Number of issues found'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.10'
+
+    - name: Set up Go
+      uses: actions/setup-go@v5
+      with:
+        go-version: '1.19'
+
+    - name: Build Go AST parser
+      shell: bash
+      run: |
+        cd ${{ github.action_path }}/rules/cq_rules
+        go build -o go_ast_parser go_ast_parser.go
+        echo "✅ Go AST parser built successfully"
+
+    - name: Run error format checker
+      shell: bash
+      id: check
+      continue-on-error: true
+      run: |
+        set +e
+        
+        # Run the tool and capture output
+        cd ${{ github.action_path }}
+        output=$(python3 check_error_format.py -d "${{ inputs.directory }}" -p "${{ inputs.show-progress }}" 2>&1)
+        exit_code=$?
+        
+        set -e
+        
+        # Display output
+        echo "$output"
+        
+        # Check for Python compilation/syntax errors
+        if echo "$output" | grep -qE "(SyntaxError|IndentationError|ImportError|ModuleNotFoundError|NameError.*check_error_format|Traceback|File.*line.*in)"; then
+          echo "❌ Tool execution failed due to code/compilation error"
+          echo "result=error" >> $GITHUB_OUTPUT
+          echo "issue-count=0" >> $GITHUB_OUTPUT
+          exit 1
+        fi
+        
+        # Parse issue count from output
+        issue_count=0
+        if echo "$output" | grep -qE "Total:.*issue\(s\) found"; then
+          issue_count=$(echo "$output" | grep -oE "Total: [0-9]+ issue" | grep -oE "[0-9]+" || echo "0")
+        fi
+        
+        # Set outputs
+        if [ $exit_code -gt 2 ]; then
+          echo "result=failure" >> $GITHUB_OUTPUT
+          echo "issue-count=$issue_count" >> $GITHUB_OUTPUT
+          echo "❌ Found $issue_count issue(s)"
+        elif [ $exit_code -eq 0 ]; then
+          echo "result=success" >> $GITHUB_OUTPUT
+          echo "issue-count=0" >> $GITHUB_OUTPUT
+          echo "✅ No issues found"
+        else
+          echo "result=error" >> $GITHUB_OUTPUT
+          echo "issue-count=0" >> $GITHUB_OUTPUT
+        fi
+        
+        # Exit with appropriate code
+        if [ $exit_code -gt 2 ]; then
+          exit 0  # Don't fail workflow by default, just report issues
+        else
+          exit $exit_code
+        fi
+

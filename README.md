@@ -145,7 +145,20 @@ The tool can be run in GitHub Actions workflows.
 - [Workflow Integration Guide (English)](docs/en-us/WORKFLOW_INTEGRATION.md)
 - [Workflow Integration Guide (中文)](docs/zh-cn/WORKFLOW_INTEGRATION.md)
 
+**For publishing to GitHub Actions Marketplace**, see:
+- [Marketplace Publishing Guide (English)](docs/en-us/MARKETPLACE_PUBLISHING.md)
+- [Marketplace Publishing Guide (中文)](docs/zh-cn/MARKETPLACE_PUBLISHING.md)
+
 **For examples in this repository**, see `.github/workflows/check-error-format.yml`.
+
+**Using as a GitHub Action** (once published to Marketplace):
+```yaml
+- name: Check Error Format
+  uses: Lance52259/errors-format-tracing@v1.0.0
+  with:
+    directory: '.'
+    show-progress: 'false'
+```
 
 The workflow:
 - Automatically builds the Go AST parser
