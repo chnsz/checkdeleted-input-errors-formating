@@ -5,7 +5,7 @@ A tool for checking whether the `error` argument passed to `CheckDeletedDiag` me
 ## Project Structure
 
 ```
-errors-format-tracing/
+checkdeleted-input-errors-formating/
 ├── check_error_format.py     # Main entry point
 ├── README.md                 # Documentation
 ├── LICENSE                   # License
@@ -82,12 +82,12 @@ Use the one-click installation script to quickly deploy the tool locally:
 
 **English Version:**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Lance52259/errors-format-tracing/master/tools/en-us/quick_install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/chnsz/checkdeleted-input-errors-formating/master/tools/en-us/quick_install.sh | bash
 ```
 
 **Chinese Version:**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Lance52259/errors-format-tracing/master/tools/zh-cn/quick_install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/chnsz/checkdeleted-input-errors-formating/master/tools/zh-cn/quick_install.sh | bash
 ```
 
 After installation, the tool will be installed to `~/.local/bin/error-format-check` and the PATH environment variable will be automatically configured.
@@ -119,8 +119,8 @@ If you need to install manually:
 
 1. **Clone the repository:**
 ```bash
-git clone https://github.com/Lance52259/errors-format-tracing.git
-cd errors-format-tracing
+git clone https://github.com/chnsz/checkdeleted-input-errors-formating.git
+cd checkdeleted-input-errors-formating
 ```
 
 2. **Build Go AST parser (optional but recommended):**
@@ -154,7 +154,7 @@ The tool can be run in GitHub Actions workflows.
 **Using as a GitHub Action** (once published to Marketplace):
 ```yaml
 - name: Check Error Format
-  uses: Lance52259/errors-format-tracing@v1.0.0
+  uses: chnsz/checkdeleted-input-errors-formating@v1.0.0
   with:
     directory: '.'
     show-progress: 'false'

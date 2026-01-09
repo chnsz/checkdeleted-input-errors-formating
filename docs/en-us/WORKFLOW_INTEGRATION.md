@@ -22,7 +22,7 @@ This document explains how to integrate the Error Format Tracing Tool into GitHu
    ```bash
    # In the target repository
    mkdir -p .github/workflows
-   cp /path/to/errors-format-tracing/.github/workflows/check-error-format-external.yml.example \
+   cp /path/to/checkdeleted-input-errors-formating/.github/workflows/check-error-format-external.yml.example \
       .github/workflows/check-error-format.yml
    ```
 
@@ -30,7 +30,7 @@ This document explains how to integrate the Error Format Tracing Tool into GitHu
 
    ```bash
    curl -o .github/workflows/check-error-format.yml \
-     https://raw.githubusercontent.com/Lance52259/errors-format-tracing/v1.0.0/.github/workflows/check-error-format-external.yml.example
+     https://raw.githubusercontent.com/chnsz/checkdeleted-input-errors-formating/v1.0.0/.github/workflows/check-error-format-external.yml.example
    ```
 
 2. **Adjust Configuration**
@@ -79,7 +79,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Run Error Format Check
-        uses: Lance52259/errors-format-tracing@v1.0.0
+        uses: chnsz/checkdeleted-input-errors-formating@v1.0.0
         with:
           directory: '.'
           show-progress: 'false'
@@ -122,7 +122,7 @@ jobs:
       - name: Checkout Error Format Tracing Tool
         uses: actions/checkout@v4
         with:
-          repository: Lance52259/errors-format-tracing
+          repository: chnsz/checkdeleted-input-errors-formating
           ref: v1.0.0  # Use specific version, or use main for latest version
           path: error-format-tool
 
@@ -147,7 +147,7 @@ Specify the tool version in the workflow:
 - name: Checkout Error Format Tracing Tool
   uses: actions/checkout@v4
   with:
-    repository: Lance52259/errors-format-tracing
+    repository: chnsz/checkdeleted-input-errors-formating
     ref: v1.0.0  # Use specific version (recommended)
     # ref: main   # Use main branch (get latest features)
     path: error-format-tool
@@ -282,7 +282,7 @@ jobs:
       - name: Checkout Error Format Tracing Tool
         uses: actions/checkout@v4
         with:
-          repository: Lance52259/errors-format-tracing
+          repository: chnsz/checkdeleted-input-errors-formating
           ref: v1.0.0
           path: error-format-tool
 
@@ -327,7 +327,7 @@ jobs:
       - name: Checkout Error Format Tracing Tool
         uses: actions/checkout@v4
         with:
-          repository: Lance52259/errors-format-tracing
+          repository: chnsz/checkdeleted-input-errors-formating
           ref: v1.0.0
           path: error-format-tool
 
@@ -373,7 +373,7 @@ jobs:
       - name: Checkout Error Format Tracing Tool
         uses: actions/checkout@v4
         with:
-          repository: Lance52259/errors-format-tracing
+          repository: chnsz/checkdeleted-input-errors-formating
           ref: v1.0.0
           path: error-format-tool
 
@@ -467,7 +467,7 @@ jobs:
 - name: Checkout Error Format Tracing Tool
   uses: actions/checkout@v4
   with:
-    repository: Lance52259/errors-format-tracing
+    repository: chnsz/checkdeleted-input-errors-formating
     ref: v1.0.0
     path: error-format-tool
     token: ${{ secrets.GITHUB_TOKEN }}  # Can be omitted for public repositories
@@ -483,7 +483,7 @@ jobs:
 
 ## Related Resources
 
-- [Project Homepage](https://github.com/Lance52259/errors-format-tracing)
+- [Project Homepage](https://github.com/chnsz/checkdeleted-input-errors-formating)
 - [README.md](../../README.md)
 - [CHANGELOG.md](../../CHANGELOG.md)
 - [GitHub Actions Documentation](https://docs.github.com/en/actions)

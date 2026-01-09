@@ -56,7 +56,7 @@ git push origin v1 -f
 
 ### Step 3: Create or Update GitHub Release
 
-1. Go to your repository on GitHub: `https://github.com/Lance52259/errors-format-tracing`
+1. Go to your repository on GitHub: `https://github.com/chnsz/checkdeleted-input-errors-formating`
 2. Click **"Releases"** in the right sidebar
 3. If v1.0.0 release doesn't exist, click **"Create a new release"**
 4. If release exists, click **"Edit release"**
@@ -119,7 +119,7 @@ Checks whether the `error` parameter used by `common.CheckDeletedDiag` method is
 
 ```yaml
 - name: Check Error Format
-  uses: Lance52259/errors-format-tracing@v1.0.0
+  uses: chnsz/checkdeleted-input-errors-formating@v1.0.0
   with:
     directory: '.'
     show-progress: 'false'
@@ -127,8 +127,8 @@ Checks whether the `error` parameter used by `common.CheckDeletedDiag` method is
 
 ### 📖 Documentation
 
-- [README](https://github.com/Lance52259/errors-format-tracing/blob/v1.0.0/README.md)
-- [Workflow Integration Guide](https://github.com/Lance52259/errors-format-tracing/blob/v1.0.0/docs/en-us/WORKFLOW_INTEGRATION.md)
+- [README](https://github.com/chnsz/checkdeleted-input-errors-formating/blob/v1.0.0/README.md)
+- [Workflow Integration Guide](https://github.com/chnsz/checkdeleted-input-errors-formating/blob/v1.0.0/docs/en-us/WORKFLOW_INTEGRATION.md)
 ```
 
 ## Post-Publishing Checklist
@@ -158,7 +158,7 @@ jobs:
       - uses: actions/checkout@v4
       
       - name: Check Error Format
-        uses: Lance52259/errors-format-tracing@v1.0.0
+        uses: chnsz/checkdeleted-input-errors-formating@v1.0.0
         with:
           directory: '.'
           show-progress: 'true'

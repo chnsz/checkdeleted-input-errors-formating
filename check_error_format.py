@@ -32,7 +32,7 @@ def main():
                 '  error-format-check -d /path/to/dir -p true\n'
                 '\n'
                 'For more information, visit:\n'
-                '  https://github.com/Lance52259/errors-format-tracing'
+                '  https://github.com/chnsz/checkdeleted-input-errors-formating'
             )
         )
         

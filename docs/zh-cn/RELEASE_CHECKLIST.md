@@ -125,22 +125,22 @@ git push origin v1 -f
 **Quick Installation:**
 ```bash
 # English Version
-curl -fsSL https://raw.githubusercontent.com/Lance52259/errors-format-tracing/v1.0.0/tools/en-us/quick_install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/chnsz/checkdeleted-input-errors-formating/v1.0.0/tools/en-us/quick_install.sh | bash
 
 # Chinese Version
-curl -fsSL https://raw.githubusercontent.com/Lance52259/errors-format-tracing/v1.0.0/tools/zh-cn/quick_install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/chnsz/checkdeleted-input-errors-formating/v1.0.0/tools/zh-cn/quick_install.sh | bash
 ```
 
 #### 🔌 GitHub Actions Integration
 
-See [Workflow Integration Guide](https://github.com/Lance52259/errors-format-tracing/blob/v1.0.0/docs/en-us/WORKFLOW_INTEGRATION.md) for detailed instructions on integrating this tool into your CI/CD pipeline.
+See [Workflow Integration Guide](https://github.com/chnsz/checkdeleted-input-errors-formating/blob/v1.0.0/docs/en-us/WORKFLOW_INTEGRATION.md) for detailed instructions on integrating this tool into your CI/CD pipeline.
 
 #### 📖 Documentation
 
-- [README](https://github.com/Lance52259/errors-format-tracing/blob/v1.0.0/README.md)
-- [CHANGELOG](https://github.com/Lance52259/errors-format-tracing/blob/v1.0.0/CHANGELOG.md)
-- [Workflow Integration Guide (English)](https://github.com/Lance52259/errors-format-tracing/blob/v1.0.0/docs/en-us/WORKFLOW_INTEGRATION.md)
-- [Workflow Integration Guide (Chinese)](https://github.com/Lance52259/errors-format-tracing/blob/v1.0.0/docs/zh-cn/WORKFLOW_INTEGRATION.md)
+- [README](https://github.com/chnsz/checkdeleted-input-errors-formating/blob/v1.0.0/README.md)
+- [CHANGELOG](https://github.com/chnsz/checkdeleted-input-errors-formating/blob/v1.0.0/CHANGELOG.md)
+- [Workflow Integration Guide (English)](https://github.com/chnsz/checkdeleted-input-errors-formating/blob/v1.0.0/docs/en-us/WORKFLOW_INTEGRATION.md)
+- [Workflow Integration Guide (Chinese)](https://github.com/chnsz/checkdeleted-input-errors-formating/blob/v1.0.0/docs/zh-cn/WORKFLOW_INTEGRATION.md)
 
 #### 🎉 Summary
 
@@ -156,10 +156,10 @@ This initial release provides a **complete error format tracing solution** for T
 1. **快速安装脚本**
    ```bash
    # 测试中文版本
-   curl -fsSL https://raw.githubusercontent.com/Lance52259/errors-format-tracing/v1.0.0/tools/zh-cn/quick_install.sh | bash
+   curl -fsSL https://raw.githubusercontent.com/chnsz/checkdeleted-input-errors-formating/v1.0.0/tools/zh-cn/quick_install.sh | bash
    
    # 测试英文版本
-   curl -fsSL https://raw.githubusercontent.com/Lance52259/errors-format-tracing/v1.0.0/tools/en-us/quick_install.sh | bash
+   curl -fsSL https://raw.githubusercontent.com/chnsz/checkdeleted-input-errors-formating/v1.0.0/tools/en-us/quick_install.sh | bash
    ```
 
 2. **Workflow 模板**
@@ -210,7 +210,7 @@ git push origin v1.0.0
 git push origin v1 -f
 
 # 4. 在 GitHub 上创建 Release（通过 Web UI）
-# 访问: https://github.com/Lance52259/errors-format-tracing/releases/new
+# 访问: https://github.com/chnsz/checkdeleted-input-errors-formating/releases/new
 ```
 
 ## ✅ 完成检查

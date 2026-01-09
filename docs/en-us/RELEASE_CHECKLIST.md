@@ -125,22 +125,22 @@ Verify after release:
 **Quick Installation:**
 ```bash
 # English Version
-curl -fsSL https://raw.githubusercontent.com/Lance52259/errors-format-tracing/v1.0.0/tools/en-us/quick_install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/chnsz/checkdeleted-input-errors-formating/v1.0.0/tools/en-us/quick_install.sh | bash
 
 # Chinese Version
-curl -fsSL https://raw.githubusercontent.com/Lance52259/errors-format-tracing/v1.0.0/tools/zh-cn/quick_install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/chnsz/checkdeleted-input-errors-formating/v1.0.0/tools/zh-cn/quick_install.sh | bash
 ```
 
 #### 🔌 GitHub Actions Integration
 
-See [Workflow Integration Guide](https://github.com/Lance52259/errors-format-tracing/blob/v1.0.0/docs/en-us/WORKFLOW_INTEGRATION.md) for detailed instructions on integrating this tool into your CI/CD pipeline.
+See [Workflow Integration Guide](https://github.com/chnsz/checkdeleted-input-errors-formating/blob/v1.0.0/docs/en-us/WORKFLOW_INTEGRATION.md) for detailed instructions on integrating this tool into your CI/CD pipeline.
 
 #### 📖 Documentation
 
-- [README](https://github.com/Lance52259/errors-format-tracing/blob/v1.0.0/README.md)
-- [CHANGELOG](https://github.com/Lance52259/errors-format-tracing/blob/v1.0.0/CHANGELOG.md)
-- [Workflow Integration Guide (English)](https://github.com/Lance52259/errors-format-tracing/blob/v1.0.0/docs/en-us/WORKFLOW_INTEGRATION.md)
-- [Workflow Integration Guide (Chinese)](https://github.com/Lance52259/errors-format-tracing/blob/v1.0.0/docs/zh-cn/WORKFLOW_INTEGRATION.md)
+- [README](https://github.com/chnsz/checkdeleted-input-errors-formating/blob/v1.0.0/README.md)
+- [CHANGELOG](https://github.com/chnsz/checkdeleted-input-errors-formating/blob/v1.0.0/CHANGELOG.md)
+- [Workflow Integration Guide (English)](https://github.com/chnsz/checkdeleted-input-errors-formating/blob/v1.0.0/docs/en-us/WORKFLOW_INTEGRATION.md)
+- [Workflow Integration Guide (Chinese)](https://github.com/chnsz/checkdeleted-input-errors-formating/blob/v1.0.0/docs/zh-cn/WORKFLOW_INTEGRATION.md)
 
 #### 🎉 Summary
 
@@ -156,10 +156,10 @@ Verify after release:
 1. **Quick Install Scripts**
    ```bash
    # Test Chinese version
-   curl -fsSL https://raw.githubusercontent.com/Lance52259/errors-format-tracing/v1.0.0/tools/zh-cn/quick_install.sh | bash
+   curl -fsSL https://raw.githubusercontent.com/chnsz/checkdeleted-input-errors-formating/v1.0.0/tools/zh-cn/quick_install.sh | bash
    
    # Test English version
-   curl -fsSL https://raw.githubusercontent.com/Lance52259/errors-format-tracing/v1.0.0/tools/en-us/quick_install.sh | bash
+   curl -fsSL https://raw.githubusercontent.com/chnsz/checkdeleted-input-errors-formating/v1.0.0/tools/en-us/quick_install.sh | bash
    ```
 
 2. **Workflow Templates**
@@ -210,7 +210,7 @@ git push origin v1.0.0
 git push origin v1 -f
 
 # 4. Create Release on GitHub (via Web UI)
-# Visit: https://github.com/Lance52259/errors-format-tracing/releases/new
+# Visit: https://github.com/chnsz/checkdeleted-input-errors-formating/releases/new
 ```
 
 ## ✅ Completion Checklist
