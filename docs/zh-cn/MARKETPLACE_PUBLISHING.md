@@ -56,7 +56,7 @@ git push origin v1 -f
 
 ### 步骤 3：创建或更新 GitHub Release
 
-1. 访问您的仓库：`https://github.com/Lance52259/errors-format-tracing`
+1. 访问您的仓库：`https://github.com/chnsz/checkdeleted-input-errors-formating`
 2. 点击右侧边栏的 **"Releases"**
 3. 如果 v1.0.0 release 不存在，点击 **"Create a new release"**
 4. 如果 release 已存在，点击 **"Edit release"**
@@ -119,7 +119,7 @@ Checks whether the `error` parameter used by `common.CheckDeletedDiag` method is
 
 ```yaml
 - name: Check Error Format
-  uses: Lance52259/errors-format-tracing@v1.0.0
+  uses: chnsz/checkdeleted-input-errors-formating@v1.0.0
   with:
     directory: '.'
     show-progress: 'false'
@@ -127,8 +127,8 @@ Checks whether the `error` parameter used by `common.CheckDeletedDiag` method is
 
 ### 📖 Documentation
 
-- [README](https://github.com/Lance52259/errors-format-tracing/blob/v1.0.0/README.md)
-- [Workflow Integration Guide](https://github.com/Lance52259/errors-format-tracing/blob/v1.0.0/docs/en-us/WORKFLOW_INTEGRATION.md)
+- [README](https://github.com/chnsz/checkdeleted-input-errors-formating/blob/v1.0.0/README.md)
+- [Workflow Integration Guide](https://github.com/chnsz/checkdeleted-input-errors-formating/blob/v1.0.0/docs/en-us/WORKFLOW_INTEGRATION.md)
 ```
 
 ## 发布后检查清单
@@ -158,7 +158,7 @@ jobs:
       - uses: actions/checkout@v4
       
       - name: Check Error Format
-        uses: Lance52259/errors-format-tracing@v1.0.0
+        uses: chnsz/checkdeleted-input-errors-formating@v1.0.0
         with:
           directory: '.'
           show-progress: 'true'

@@ -13,7 +13,7 @@ BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
 # 配置变量
-REPO_URL="https://github.com/Lance52259/errors-format-tracing.git"
+REPO_URL="https://github.com/chnsz/checkdeleted-input-errors-formating.git"
 INSTALL_BASE_DIR="$HOME/.local"
 INSTALL_DIR="$INSTALL_BASE_DIR/bin"
 TOOL_DIR="$INSTALL_BASE_DIR/share/error-format-tracer"

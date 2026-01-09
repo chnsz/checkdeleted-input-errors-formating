@@ -1,6 +1,6 @@
 name: 'Error Format Tracing'
 description: 'Check whether the error argument passed to CheckDeletedDiag method in Terraform Provider code has been formatted'
-author: 'Lance52259'
+author: 'chnsz team'
 
 branding:
   icon: 'alert-circle'

@@ -86,10 +86,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Installation Method**:
   ```bash
   # English Version
-  curl -fsSL https://raw.githubusercontent.com/Lance52259/errors-format-tracing/master/tools/en-us/quick_install.sh | bash
+  curl -fsSL https://raw.githubusercontent.com/chnsz/checkdeleted-input-errors-formating/master/tools/en-us/quick_install.sh | bash
   
   # Chinese Version
-  curl -fsSL https://raw.githubusercontent.com/Lance52259/errors-format-tracing/master/tools/zh-cn/quick_install.sh | bash
+  curl -fsSL https://raw.githubusercontent.com/chnsz/checkdeleted-input-errors-formating/master/tools/zh-cn/quick_install.sh | bash
   ```
 - **Installation Location**: Installs to `~/.local/bin/error-format-check` with automatic PATH configuration
 
@@ -121,7 +121,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ##### 📁 Project Structure
 
 ```
-errors-format-tracing/
+checkdeleted-input-errors-formating/
 ├── check_error_format.py     # Main entry point
 ├── README.md                 # Documentation
 ├── LICENSE                   # License
@@ -284,7 +284,7 @@ error flow tracing to accurately detect problematic error handling patterns.
 
 ## Support and Feedback
 
-- 🐛 **Bug Reports**: [GitHub Issues](https://github.com/Lance52259/errors-format-tracing/issues)
-- 💡 **Feature Requests**: [GitHub Discussions](https://github.com/Lance52259/errors-format-tracing/discussions)
+- 🐛 **Bug Reports**: [GitHub Issues](https://github.com/chnsz/checkdeleted-input-errors-formating/issues)
+- 💡 **Feature Requests**: [GitHub Discussions](https://github.com/chnsz/checkdeleted-input-errors-formating/discussions)
 - 📖 **Documentation**: [Project README](README.md)
 - 🚀 **Quick Start**: See README.md for installation and usage instructions
